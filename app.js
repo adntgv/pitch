@@ -60,3 +60,110 @@ function detectPitch(buf, sampleRate) {
   }
   return null;
 }
+
+// ── DOM refs ─────────────────────────────────────────────────────────────────
+const noteEl   = document.getElementById('note');
+const freqEl   = document.getElementById('freq');
+const startBtn = document.getElementById('startBtn');
+const canvas   = document.getElementById('oscilloscope');
+const ctx2d    = canvas.getContext('2d');
+
+// ── State ────────────────────────────────────────────────────────────────────
+let audioCtx   = null;
+let analyser   = null;
+let timeBuf    = null;
+let rafId      = null;
+let running    = false;
+
+// ── Start / Stop ─────────────────────────────────────────────────────────────
+startBtn.addEventListener('click', async () => {
+  if (running) {
+    stop();
+  } else {
+    await start();
+  }
+});
+
+async function start() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    audioCtx = new AudioContext();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 2048;
+    timeBuf = new Float32Array(analyser.fftSize);
+
+    const source = audioCtx.createMediaStreamSource(stream);
+    source.connect(analyser);
+
+    running = true;
+    startBtn.textContent = 'Стоп';
+    startBtn.classList.add('active');
+    loop();
+  } catch (err) {
+    noteEl.textContent = '!';
+    freqEl.textContent = 'Микрофон недоступен. Разрешите доступ в браузере.';
+    freqEl.style.color = '#c0392b';
+  }
+}
+
+function stop() {
+  running = false;
+  cancelAnimationFrame(rafId);
+  audioCtx.close();
+  startBtn.textContent = 'Начать';
+  startBtn.classList.remove('active');
+  noteEl.textContent = '—';
+  freqEl.textContent = '— Hz';
+  noteEl.style.opacity = '1';
+}
+
+// ── Animation loop ────────────────────────────────────────────────────────────
+function loop() {
+  rafId = requestAnimationFrame(loop);
+
+  analyser.getFloatTimeDomainData(timeBuf);
+  drawOscilloscope(timeBuf);
+
+  const result = detectPitch(timeBuf, audioCtx.sampleRate);
+
+  if (result) {
+    const note = noteFromFreq(result.freq);
+    if (note) {
+      noteEl.textContent = note.name + note.octave;
+    } else {
+      noteEl.textContent = '—';
+    }
+    freqEl.textContent = Math.round(result.freq) + ' Hz';
+    noteEl.style.opacity = '1';
+  } else {
+    noteEl.textContent = '—';
+    freqEl.textContent = '— Hz';
+    noteEl.style.opacity = '0.2';
+  }
+}
+
+// ── Oscilloscope ──────────────────────────────────────────────────────────────
+function drawOscilloscope(buf) {
+  const W = canvas.width  = canvas.offsetWidth;
+  const H = canvas.height = canvas.offsetHeight;
+  const mid = H / 2;
+
+  ctx2d.clearRect(0, 0, W, H);
+  ctx2d.beginPath();
+  ctx2d.strokeStyle = 'rgba(240,240,240,0.55)';
+  ctx2d.lineWidth = 1.5;
+
+  const step = W / buf.length;
+  for (let i = 0; i < buf.length; i++) {
+    const x = i * step;
+    const y = mid + buf[i] * mid * 0.85;
+    i === 0 ? ctx2d.moveTo(x, y) : ctx2d.lineTo(x, y);
+  }
+  ctx2d.stroke();
+}
+
+// ── Compatibility guard ───────────────────────────────────────────────────────
+if (!navigator.mediaDevices || !window.AudioContext) {
+  startBtn.disabled = true;
+  freqEl.textContent = 'Используйте современный браузер (Chrome, Safari, Firefox)';
+}
