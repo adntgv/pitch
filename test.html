@@ -13,16 +13,30 @@ function assert(label, actual, expected) {
     (pass ? '' : '\n  expected: ' + JSON.stringify(expected) + '\n  got:      ' + JSON.stringify(actual)));
 }
 
-// A4 = 440 Hz
+function assertClose(label, actual, expected, tolerance) {
+  const pass = actual !== null && Math.abs(actual - expected) <= tolerance;
+  results.push((pass ? '✓' : '✗') + ' ' + label +
+    (pass ? '' : '\n  expected ~' + expected + ' ±' + tolerance + ', got ' + actual));
+}
+
+// noteFromFreq tests
 assert('A4 = 440 Hz', noteFromFreq(440), { name: 'A', octave: 4 });
-// C4 (middle C) ≈ 261.63 Hz
 assert('C4 ≈ 261.63 Hz', noteFromFreq(261.63), { name: 'C', octave: 4 });
-// E3 ≈ 164.81 Hz
 assert('E3 ≈ 164.81 Hz', noteFromFreq(164.81), { name: 'E', octave: 3 });
-// out of range — low
 assert('below range returns null', noteFromFreq(50), null);
-// out of range — high
 assert('above range returns null', noteFromFreq(2000), null);
+
+// detectPitch tests — synthesize a 440 Hz sine at 44100 Hz sample rate
+const SR = 44100;
+const BUFSIZE = 2048;
+const sine440 = new Float32Array(BUFSIZE);
+for (let i = 0; i < BUFSIZE; i++) sine440[i] = 0.5 * Math.sin(2 * Math.PI * 440 * i / SR);
+const result440 = detectPitch(sine440, SR);
+assertClose('detects 440 Hz sine', result440 && result440.freq, 440, 30);
+
+// silent buffer → null
+const silence = new Float32Array(BUFSIZE);
+assert('silence returns null', detectPitch(silence, SR), null);
 
 document.getElementById('out').textContent = results.join('\n');
 </script>
