@@ -32,7 +32,7 @@ const BUFSIZE = 2048;
 const sine440 = new Float32Array(BUFSIZE);
 for (let i = 0; i < BUFSIZE; i++) sine440[i] = 0.5 * Math.sin(2 * Math.PI * 440 * i / SR);
 const result440 = detectPitch(sine440, SR);
-assertClose('detects 440 Hz sine', result440 && result440.freq, 440, 30);
+assertClose('detects 440 Hz sine', result440 && result440.freq, 440, 5);
 
 // silent buffer → null
 const silence = new Float32Array(BUFSIZE);

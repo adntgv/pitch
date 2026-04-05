@@ -42,14 +42,17 @@ function detectPitch(buf, sampleRate) {
   // Normalize by corr[0] so clarity is in [0,1]
   const norm = corr[0] || 1;
 
-  // Find first dip, then first peak after it
-  let dip = false;
-  for (let lag = 1; lag < MAX_LAG; lag++) {
-    if (!dip) {
-      if (corr[lag] < corr[lag - 1]) dip = true;
+  // Find the fundamental period: skip until corr drops below 50% of corr[0],
+  // then find the first peak above CLARITY_THRESHOLD
+  const MIN_DIP = norm * 0.5;
+  let pastDip = false;
+  for (let lag = 1; lag < MAX_LAG - 1; lag++) {
+    if (!pastDip) {
+      if (corr[lag] < MIN_DIP) pastDip = true;
     } else {
-      // Is this a local maximum above threshold?
-      if (corr[lag] > corr[lag - 1] && corr[lag] / norm > CLARITY_THRESHOLD) {
+      if (corr[lag] > corr[lag - 1] &&
+          corr[lag] >= corr[lag + 1] &&
+          corr[lag] / norm > CLARITY_THRESHOLD) {
         const freq = sampleRate / lag;
         return { freq, clarity: corr[lag] / norm };
       }
