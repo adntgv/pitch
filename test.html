@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Tests</title></head>
+<body>
+<pre id="out"></pre>
+<script src="app.js"></script>
+<script>
+const results = [];
+
+function assert(label, actual, expected) {
+  const pass = JSON.stringify(actual) === JSON.stringify(expected);
+  results.push((pass ? '✓' : '✗') + ' ' + label +
+    (pass ? '' : '\n  expected: ' + JSON.stringify(expected) + '\n  got:      ' + JSON.stringify(actual)));
+}
+
+// A4 = 440 Hz
+assert('A4 = 440 Hz', noteFromFreq(440), { name: 'A', octave: 4 });
+// C4 (middle C) ≈ 261.63 Hz
+assert('C4 ≈ 261.63 Hz', noteFromFreq(261.63), { name: 'C', octave: 4 });
+// E3 ≈ 164.81 Hz
+assert('E3 ≈ 164.81 Hz', noteFromFreq(164.81), { name: 'E', octave: 3 });
+// out of range — low
+assert('below range returns null', noteFromFreq(50), null);
+// out of range — high
+assert('above range returns null', noteFromFreq(2000), null);
+
+document.getElementById('out').textContent = results.join('\n');
+</script>
+</body>
+</html>
