@@ -101,6 +101,7 @@ async function start() {
     loop();
   } catch (err) {
     noteEl.textContent = '!';
+    noteEl.style.opacity = '1';
     freqEl.textContent = 'Микрофон недоступен. Разрешите доступ в браузере.';
     freqEl.style.color = '#c0392b';
   }
@@ -110,15 +111,21 @@ function stop() {
   running = false;
   cancelAnimationFrame(rafId);
   audioCtx.close();
+  audioCtx = null;
+  analyser = null;
+  timeBuf = null;
+  rafId = null;
   startBtn.textContent = 'Начать';
   startBtn.classList.remove('active');
   noteEl.textContent = '—';
   freqEl.textContent = '— Hz';
+  freqEl.style.color = '';
   noteEl.style.opacity = '1';
 }
 
 // ── Animation loop ────────────────────────────────────────────────────────────
 function loop() {
+  if (!running) return;
   rafId = requestAnimationFrame(loop);
 
   analyser.getFloatTimeDomainData(timeBuf);
